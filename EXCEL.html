@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>ZADOK STORE</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+*{
+  margin:0; padding:0; box-sizing:border-box;
+  font-family:'Segoe UI',sans-serif;
+}
+
+body{
+  background:linear-gradient(135deg,#1e3a8a,#2563eb);
+  min-height:100vh;
+}
+
+header{
+  background:rgba(0,0,0,0.4);
+  color:white;
+  padding:15px;
+  text-align:center;
+  font-size:22px;
+  backdrop-filter: blur(6px);
+}
+
+.container{padding:20px;}
+
+.card{
+  background:white;
+  border-radius:15px;
+  padding:20px;
+  margin-bottom:20px;
+  box-shadow:0 15px 30px rgba(0,0,0,0.2);
+  animation:fadeSlide 0.5s ease;
+}
+
+@keyframes fadeSlide{
+  from{opacity:0;transform:translateY(20px);}
+  to{opacity:1;transform:translateY(0);}
+}
+
+input{
+  width:100%;
+  padding:12px;
+  margin-bottom:15px;
+  border-radius:8px;
+  border:1px solid #ddd;
+  font-size:15px;
+}
+
+button{
+  background:#2563eb;
+  color:white;
+  border:none;
+  padding:12px;
+  border-radius:8px;
+  cursor:pointer;
+  width:100%;
+  font-size:15px;
+  transition:0.3s;
+}
+
+button:hover{
+  background:#1e40af;
+  transform:scale(1.05);
+}
+
+.category-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(140px,1fr));
+  gap:15px;
+}
+
+.category-card{
+  background:white;
+  padding:10px;
+  border-radius:15px;
+  text-align:center;
+  font-weight:bold;
+  cursor:pointer;
+  box-shadow:0 10px 20px rgba(0,0,0,0.15);
+}
+
+.category-card img{
+  width:100%;
+  height:90px;
+  object-fit:cover;
+  border-radius:10px;
+  margin-bottom:8px;
+}
+
+.product-img{
+  width:100%;
+  height:150px;
+  object-fit:cover;
+  border-radius:10px;
+  margin-bottom:10px;
+}
+
+.number-grid{
+  display:grid;
+  grid-template-columns:repeat(6,1fr);
+  gap:6px;
+  margin-top:10px;
+}
+
+.number{
+  padding:8px;
+  text-align:center;
+  background:#e5e7eb;
+  border-radius:6px;
+  cursor:pointer;
+  transition:0.2s;
+}
+
+.number:hover{
+  transform:scale(1.1);
+}
+
+.taken{background:red;color:white;}
+.selected{background:#16a34a;color:white;}
+
+footer{
+  background:rgba(0,0,0,0.4);
+  color:white;
+  padding:15px;
+  text-align:center;
+  font-size:14px;
+  margin-top:30px;
+  backdrop-filter: blur(6px);
+}
+</style>
+</head>
+
+<body>
+
+<header>ZADOK STORE</header>
+<div class="container" id="main"></div>
+
+<footer>
+Bank: CBE 1000 2222 3333 | Telebirr: 09XXXXXXXX | Telegram: @ZADOK STORE
+</footer>
+
+<script>
+let currentUser = null;
+let currentProduct = null;
+
+// Utility to calculate fee and slots for profit between 200-400
+function calculateFee(price){
+  let minSlots = 60, maxSlots = 80;
+  let slots = Math.floor(Math.random()*(maxSlots-minSlots+1)+minSlots);
+  let minFee = Math.ceil((price + 200)/slots);
+  let maxFee = Math.min(50, Math.floor((price + 400)/slots));
+  if(minFee>50) minFee=50;
+  let fee = Math.floor(Math.random()*(maxFee-minFee+1)+minFee);
+  return {slots, fee};
+}
+
+// Categories and products
+let categories = {
+  "Electronics":[
+    {name:"Samsung Earbuds",price:3000,img:"https://images.unsplash.com/photo-1585386959984-a41552262b7a"},
+    {name:"Power Bank",price:2000,img:"https://images.unsplash.com/photo-1580910051074-3eb694886505"},
+    {name:"Smart Watch",price:3500,img:"https://images.unsplash.com/photo-1516574187841-cb9cc2ca948b"},
+    {name:"Bluetooth Speaker",price:2500,img:"https://images.unsplash.com/photo-1518443895914-8f5b7a3c3d8e"}
+  ],
+  "Food & Drinks":[
+    {name:"Coffee Machine",price:4000,img:"https://images.unsplash.com/photo-1509042239860-f550ce710b93"},
+    {name:"Juicer",price:2800,img:"https://images.unsplash.com/photo-1572441713132-51c75654db73"},
+    {name:"Snack Box",price:1500,img:"https://images.unsplash.com/photo-1490645935967-10de6ba17061"},
+    {name:"Chocolate Pack",price:1200,img:"https://images.unsplash.com/photo-1547592166-0b78f67a7d3e"}
+  ],
+  "Cosmetics":[
+    {name:"Perfume Set",price:3200,img:"https://images.unsplash.com/photo-1585386959984-a41552262b7a"},
+    {name:"Makeup Kit",price:2800,img:"https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9"},
+    {name:"Skin Care Pack",price:2600,img:"https://images.unsplash.com/photo-1600185365926-3a2ce3cdb9eb"},
+    {name:"Hair Dryer",price:2200,img:"https://images.unsplash.com/photo-1581090700227-4c4f50a3a1f0"}
+  ],
+  "Others":[
+    {name:"Microscope",price:5000,img:"https://images.unsplash.com/photo-1581090700227-4c4f50a3a1f0"},
+    {name:"Office Chair",price:4500,img:"https://images.unsplash.com/photo-1586023492125-27b2c045efd7"},
+    {name:"Study Lamp",price:2000,img:"https://images.unsplash.com/photo-1512820790803-83ca734da794"},
+    {name:"Backpack",price:1800,img:"https://images.unsplash.com/photo-1500530855697-b586d89ba3ee"}
+  ]
+};
+
+let slotData = {};
+
+// Registration
+function showRegistration(){
+  document.getElementById("main").innerHTML=`
+  <div class="card">
+    <h2>Create Account</h2>
+    <input placeholder="Full Name" id="name">
+    <input placeholder="Phone Number" id="phone">
+    <input placeholder="School ID" id="school">
+    <button onclick="register()">Register & Continue</button>
+  </div>`;
+}
+
+function register(){
+  let name=document.getElementById("name").value.trim();
+  let phone=document.getElementById("phone").value.trim();
+  let school=document.getElementById("school").value.trim();
+  
+  if(!name||!phone||!school){ alert("Fill all fields"); return; }
+  if(/[^a-zA-Z ]/.test(name)){ alert("Alphabets only in Full Name"); return; }
+  if(/[^0-9]/.test(phone)){ alert("Digits only in Phone Number"); return; }
+  if(/[^a-zA-Z0-9]/.test(school)){ alert("Alphanumeric only in School ID"); return; }
+  
+  currentUser = name;
+  showCategories();
+}
+
+// Categories
+function showCategories(){
+  let html=`<div class="card"><h2>Choose Category</h2><div class="category-grid">`;
+  
+  html += `<div class="category-card" onclick="showProducts('Electronics')">
+    <img src="https://images.unsplash.com/photo-1510557880182-3b46b9db75c4">Electronics</div>`;
+  
+  html += `<div class="category-card" onclick="showProducts('Food & Drinks')">
+    <img src="https://images.unsplash.com/photo-1490645935967-10de6ba17061">Food & Drinks</div>`;
+  
+  html += `<div class="category-card" onclick="showProducts('Cosmetics')">
+    <img src="https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9">Cosmetics</div>`;
+  
+  html += `<div class="category-card" onclick="showProducts('Others')">
+    <img src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee">Others</div>`;
+  
+  html+=`</div></div>`;
+  document.getElementById("main").innerHTML=html;
+}
+
+// Show products with dynamic fee & slots
+function showProducts(cat){
+  let html=`<div class="card"><h2>${cat}</h2>`;
+  
+  categories[cat].forEach((p,i)=>{
+    let {slots, fee} = calculateFee(p.price);
+    p.slots = slots; // update product
+    p.fee = fee;
+    let id=cat+i;
+    if(!slotData[id]) slotData[id]={taken:[],users:{}};
+    
+    html+=`
+    <div class="card">
+      <img src="${p.img}" class="product-img">
+      <h4>${p.name}</h4>
+      Amount: ${p.price} birr<br>
+      Entry Fee: ${p.fee} birr<br>
+      Slots: ${p.slots}<br><br>
+      <button onclick="paymentPage('${cat}',${i})">Participate</button>
+    </div>`;
+  });
+  
+  html+=`<button onclick="showCategories()">Back</button></div>`;
+  document.getElementById("main").innerHTML=html;
+}
+
+// Payment
+function paymentPage(cat,i){
+  currentProduct={cat:cat,index:i};
+  document.getElementById("main").innerHTML=`
+  <div class="card">
+    <h3>Payment Verification</h3>
+    Send payment to:<br><br>
+    CBE: 1000 2222 3333<br>
+    Telebirr: 09XXXXXXXX<br><br>
+    Upload Screenshot (Demo only)<br>
+    <input type="file">
+    <button onclick="numberSelection()">Confirm Payment</button>
+  </div>`;
+}
+
+// Number selection
+function numberSelection(){
+  let p=categories[currentProduct.cat][currentProduct.index];
+  let id=currentProduct.cat+currentProduct.index;
+  
+  let html=`<div class="card"><h3>Select Your Number</h3><div class="number-grid">`;
+  
+  for(let i=1;i<=p.slots;i++){
+    let takenClass=slotData[id].taken.includes(i)?"taken":"";
+    html+=`<div class="number ${takenClass}" onclick="selectNumber(${i})">${i}</div>`;
+  }
+  
+  html+=`</div><br><button onclick="showProducts('${currentProduct.cat}')">Back</button></div>`;
+  document.getElementById("main").innerHTML=html;
+}
+
+function selectNumber(num){
+  let id=currentProduct.cat+currentProduct.index;
+  if(slotData[id].users[currentUser]){
+    alert("You can only select one number!");return;
+  }
+  if(slotData[id].taken.includes(num)){
+    alert("Number already selected!");return;
+  }
+  slotData[id].taken.push(num);
+  slotData[id].users[currentUser]=num;
+  alert("You selected number "+num);
+  numberSelection();
+}
+
+showRegistration();
+</script>
+
+</body>
+</html>
